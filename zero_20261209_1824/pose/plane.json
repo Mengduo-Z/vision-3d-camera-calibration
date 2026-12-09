@@ -1,0 +1,48 @@
+{
+  "equation": "Z = a X + b Y + c, millimetres in tag 2 frame.",
+  "a_b_c": [
+    -0.02036278103038576,
+    -0.036385440380029256,
+    -1.66514741364236
+  ],
+  "first_view": "IMG_20261209_182422.jpg",
+  "fit_views": [
+    "IMG_20261209_182503.jpg",
+    "IMG_20261209_182531.jpg"
+  ],
+  "fit_tracks": 859,
+  "fit_span_xy_mm": [
+    225.88483652041492,
+    19.237558927095268
+  ],
+  "fit_depth_rms_mm": 0.5238712108735655,
+  "check_tracks": 1249,
+  "check_depth_rms_mm": 0.4526237189027599,
+  "by_second_view": {
+    "IMG_20261209_182503.jpg": {
+      "tracks": 512,
+      "depth_rms_mm": 0.5257133015806413,
+      "median_depth_residual_mm": -0.22937200290851534
+    },
+    "IMG_20261209_182531.jpg": {
+      "tracks": 347,
+      "depth_rms_mm": 0.5211413065967085,
+      "median_depth_residual_mm": 0.3256772506391661
+    },
+    "IMG_20261209_182843.jpg": {
+      "tracks": 564,
+      "depth_rms_mm": 0.5233038387834821,
+      "median_depth_residual_mm": -0.3844051756492899
+    },
+    "IMG_20261209_182925.jpg": {
+      "tracks": 399,
+      "depth_rms_mm": 0.32614088003394626,
+      "median_depth_residual_mm": -0.012096152550017614
+    },
+    "IMG_20261209_183000.jpg": {
+      "tracks": 286,
+      "depth_rms_mm": 0.4541571109888484,
+      "median_depth_residual_mm": -0.3077158458100677
+    }
+  }
+}
