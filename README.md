@@ -1,0 +1,52 @@
+# vivo X500 Pro 单目相机标定（MF 0.52）
+
+这组参数用于移动手机拍摄的 AprilTag 定位与数字图像相关（DIC）实验。37 张原始 JPEG 的分辨率均为 4096 × 3072，使用 1× 镜头、手动对焦 MF 0.52。标定时在屏幕上显示棋盘，相邻内角点间距为 30 mm。每张照片都取得 9 × 6 个内角点，共 1,998 个观测。
+
+## 数据与结果
+
+| 文件 | 用途 |
+| --- | --- |
+| [标定照片](calibration_photo/) | 37 个拍摄视角，文件名与外参逐张对应；上传副本移除了 GPS 等元数据，解码像素与原图逐张一致 |
+| [intrinsics.mat](calibration_MF052_results/intrinsics.mat) | MATLAB 的相机内参对象、文件名、各视角的旋转、平移及光心坐标 |
+| [extrinsics_mm.csv](calibration_MF052_results/extrinsics_mm.csv) | 按照片查找外参和重投影误差，长度单位为 mm |
+| [calibration.json](calibration_MF052_results/calibration.json) | 完整精度的内参、畸变、外参以及分组验证结果 |
+| [corners.csv](calibration_MF052_results/corners.csv) | 每个内角点的棋盘坐标及其在原图中的像素坐标 |
+| [标定说明](calibration_MF052_results/标定说明.txt) | 完整系数、字段和适用条件 |
+
+焦距为 `(fx, fy) = (2987.922, 2990.292) px`。JSON 和角点 CSV 以左上像素中心为 `(0,0)`，主点为 `(2042.808, 1525.531) px`。MAT 文件已转换成 MATLAB 的 `(1,1)` 像素原点，主点为 `(2043.808, 1526.531) px`。JSON 中畸变系数顺序为 `[k1, k2, p1, p2, k3]`。
+
+全部照片的重投影 RMS 为 **1.566 px**，按拍摄顺序分为五组的留出验证 RMS 为 **1.718 px**。角点凸包覆盖图像面积的 **41.8%**，集中在画面中部，靠近四角的畸变校正依赖外推。
+
+![左图为棋盘原点和轴向，右图为角点覆盖，下图为逐张重投影误差](calibration_MF052_results/diagnostics.png)
+
+## 在 MATLAB 中使用
+
+在仓库根目录运行以下代码，需要 Computer Vision Toolbox。
+
+```matlab
+S = load("calibration_MF052_results/intrinsics.mat");
+disp(S.intrinsics)
+i = find(S.fileNames == "IMG_20261209_140718.jpg", 1);
+R = S.R_board_to_camera(:,:,i);
+t_mm = S.t_board_to_camera_mm(i,:).';
+C_mm = S.camera_center_board_mm(i,:).';
+```
+
+棋盘原点是面向正立屏幕时最左上的内角点，X 向右、Y 向下、Z 指向屏幕内部。按列向量写，`X_camera = R * X_board + t_mm`，光心在棋盘坐标系的位置为 `C_mm = -R.' * t_mm`。拍摄支架时，保持同一镜头、对焦、分辨率和裁切即可复用内参。每张实验图的相机位姿需根据支架上已知位置的 AprilTag 重新求解。
+
+## 从原图复算
+
+从仓库根目录执行以下命令，复算结果写入 `recomputed/`。脚本使用同目录的 `board_seeds.csv` 粗定位棋盘四角，再从原始 JPEG 细化角点。
+
+```sh
+python -m pip install numpy opencv-python-headless==4.10.0.84 matplotlib pillow
+python calibration_MF052_results/calibrate.py calibration_photo --square-mm 30 --out recomputed
+python calibration_MF052_results/plot_diagnostics.py calibration_photo --results recomputed
+```
+
+在 MATLAB 中运行以下两行，可从新结果生成包含内外参的 MAT 文件。
+
+```matlab
+addpath("calibration_MF052_results")
+load_mf052_intrinsics("recomputed/calibration.json", "recomputed/intrinsics.mat");
+```
