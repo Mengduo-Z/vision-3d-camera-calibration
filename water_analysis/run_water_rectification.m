@@ -1,19 +1,21 @@
-function run_water_rectification(photoDir,outDir,freeze)
+function run_water_rectification(photoDir,outDir,freeze,studyDir,bottomExtraMM)
 % Project RAW JPEGs into the prior board-face reference. With freeze=true,
 % keep the first same-view unloaded pose for all original frames of that view.
 here=fileparts(mfilename('fullpath')); repo=fileparts(here);
 if nargin<1 || isempty(photoDir), photoDir=fullfile(repo,'photo_block_water'); end
 if nargin<3, freeze=false; end
+if nargin<4, studyDir=here; end
+if nargin<5, bottomExtraMM=0; end
 if nargin<2 || isempty(outDir)
-    if freeze, outDir=fullfile(here,'frozen'); else, outDir=fullfile(here,'rectified'); end
+    if freeze, outDir=fullfile(studyDir,'frozen'); else, outDir=fullfile(studyDir,'rectified'); end
 end
 if ~isfolder(outDir), mkdir(outDir); end
 cal=load(fullfile(repo,'calibration_MF052_results','intrinsics.mat'),'intrinsics');
 plane=jsondecode(fileread(fullfile(here,'reference','plane.json')));
-poses=readtable(fullfile(here,'pose','camera_poses.csv'),'TextType','string');
+poses=readtable(fullfile(studyDir,'pose','camera_poses.csv'),'TextType','string');
 spacing=plane.mm_per_pixel; padX=round(8/spacing); padY=round(12/spacing);
 x=plane.x_at_col1_mm+(-padX:plane.grid_size_hw(2)-1+padX)*spacing;
-y=plane.y_at_row1_mm+(-padY:plane.grid_size_hw(1)-1+padY)*spacing;
+y=plane.y_at_row1_mm+(-padY:plane.grid_size_hw(1)-1+padY+round(bottomExtraMM/spacing))*spacing;
 [xg,yg]=meshgrid(x,y); grid=plane.world_origin_mm(:).'+ ...
     xg(:).*plane.axis_x(:).'+yg(:).*plane.axis_down(:).';
 m=struct('mm_per_pixel',spacing,'x_at_col1_mm',x(1),'y_at_row1_mm',y(1),...

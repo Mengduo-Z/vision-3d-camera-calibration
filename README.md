@@ -10,6 +10,8 @@
 | [泡沫板金属块加载实验](photo_metal_block/) | 69 张实验照片，按正面、左前方和右前方列出加载与未加载的拍摄时段 |
 | [金属块和水瓶加载实验](photo_block_water/) | 58 张照片，三个视角都有本轮无载参考 |
 | [两种载荷的变形对比](water_analysis/) | 使用 AprilTag 校正相机运动后的板中央位移、弯曲曲线和表观轴向应变，附 MATLAB 脚本 |
+| [大金属块和水瓶加载实验](photo_bigblock_water/) | 56 张加载与无载照片，大金属块 1466 g，整瓶水 1060 g |
+| [三档载荷的变形对比](bigblock_analysis/) | 24.77 N 下的下挠与应变、相机移动补偿对照，以及与 5.18 N、15.57 N 的逐视角比较 |
 | [intrinsics.mat](calibration_MF052_results/intrinsics.mat) | MATLAB 的相机内参对象、文件名、各视角的旋转、平移及光心坐标 |
 | [extrinsics_mm.csv](calibration_MF052_results/extrinsics_mm.csv) | 按照片查找外参和重投影误差，长度单位为 mm |
 | [calibration.json](calibration_MF052_results/calibration.json) | 完整精度的内参、畸变、外参以及分组验证结果 |

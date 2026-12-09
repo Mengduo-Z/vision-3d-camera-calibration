@@ -1,10 +1,12 @@
-function run_water_pose(photoDir, redetect)
-% Estimate 58 individual poses in the original fixture frame and sample its
-% speckled face. Run with the water_analysis folder on the MATLAB path.
+function run_water_pose(photoDir, redetect, out, bottomExtraMM)
+% Estimate camera poses from four fixed markers and rectify the foam side.
+% Study folders supply their own capture_groups.csv and receive their results.
 % Requires Computer Vision, Optimization and Image Processing Toolboxes.
-out=fileparts(mfilename('fullpath')); repo=fileparts(out);
+here=fileparts(mfilename('fullpath')); repo=fileparts(here);
 if nargin<1 || isempty(photoDir), photoDir=fullfile(repo,'photo_block_water'); end
 if nargin<2, redetect=true; end
+if nargin<3, out=here; end
+if nargin<4, bottomExtraMM=0; end
 calFile=fullfile(repo,'calibration_MF052_results','intrinsics.mat');
 camera=load(calFile,'intrinsics'); in=camera.intrinsics;
 poseOut=fullfile(out,'pose'); rect=fullfile(out,'rectified');
@@ -12,8 +14,10 @@ if ~isfolder(poseOut), mkdir(poseOut); end
 if ~isfolder(rect), mkdir(rect); end
 if redetect, detect_tags(photoDir,calFile,poseOut); end
 tags=readtable(fullfile(poseOut,'tag_corners.csv'),'TextType','string');
-marks=readtable(fullfile(out,'reference','tag_map_mm.csv'));
-files=unique(tags.file,'stable'); n=numel(files); assert(n==58,'Expected 58 filenames.');
+marks=readtable(fullfile(here,'reference','tag_map_mm.csv'));
+captures=readtable(fullfile(out,'capture_groups.csv'),'TextType','string');
+files=unique(tags.file,'stable'); n=numel(files);
+assert(n==sum(captures.n),'Mismatch between capture inventory and detected frames.');
 rs=zeros(n,9); ts=zeros(n,3); centers=ts; E=zeros(n,4); rms=zeros(n,1);
 Rall=zeros(3,3,n); residuals=zeros(16,2,n);
 view=strings(n,1); state=view; group=zeros(n,1);
@@ -25,7 +29,10 @@ end
 op=optimoptions('lsqnonlin','Display','off','MaxIterations',100, ...
     'FunctionTolerance',1e-10,'StepTolerance',1e-11);
 for k=1:n
-    [view(k),state(k),group(k)]=captureGroup(files(k));
+    tm=str2double(extractBetween(files(k),14,19));
+    g=find(tm>=captures.first_hhmmss & tm<=captures.last_hhmmss);
+    assert(isscalar(g),'Unexpected frame time in %s.',files(k));
+    view(k)=captures.view(g); state(k)=captures.state(g); group(k)=g;
     uv=zeros(16,2); uvIdeal=uv;
     for j=1:4
         h=sortrows(tags(tags.file==files(k) & tags.id==ids(j),:),'corner');
@@ -45,10 +52,11 @@ names={'R11','R12','R13','R21','R22','R23','R31','R32','R33','tx','ty','tz', ...
 poses=[table(files,view,state,group,'VariableNames',{'file','view','state','group'}), ...
     array2table([rs,ts,centers,rms,E],'VariableNames',names)];
 writetable(poses,fullfile(poseOut,'camera_poses.csv'));
-run_water_rectification(photoDir,rect,false);
+run_water_rectification(photoDir,rect,false,out,bottomExtraMM);
 groups=table();
-for g=1:6
+for g=1:height(captures)
     ix=group==g; a=find(ix,1); [U,~,V]=svd(mean(Rall(:,:,ix),3));
+    assert(nnz(ix)==captures.n(g),'Incorrect frame count for group %d.',g);
     R=U*diag([1,1,det(U*V.')])*V.'; center=mean(centers(ix,:),1);
     axis=R(3,:); yaw=atan2d(axis(1),axis(3)); pitch=asind(axis(2));
     groups=[groups;table(g,view(a),state(a),nnz(ix),center(1),center(2),center(3), ...
@@ -67,15 +75,6 @@ check=[table(viewNames,'VariableNames',{'view'}),array2table(metric,...
     'VariableNames',{'load_change_residual_rms_px','load_change_residual_max_px'})];
 writetable(check,fullfile(poseOut,'relative_pose_check.csv'));
 showTags(photoDir,tags,files,group,view,state,ids,poseOut);
-end
-
-function [name,state,g]=captureGroup(file)
-tm=str2double(extractBetween(file,14,19));
-ranges=[154048 154051;154211 154214;154500 154502;154607 154611;154638 154640;154823 154824];
-g=find(tm>=ranges(:,1)&tm<=ranges(:,2)); assert(isscalar(g));
-vs=["left","left","front","front","right","right"];
-ss=["loaded","unloaded","unloaded","loaded","loaded","unloaded"];
-name=vs(g); state=ss(g);
 end
 
 function z=initPlane(p,uv,in)
@@ -107,6 +106,6 @@ for g=1:6
     end
     title(view(n)+" / "+state(n)+"  "+files(n),'Interpreter','none');
 end
-title(tl,'Water series: upright pose markers in green, other detections in amber');
+title(tl,'Upright pose markers in green, other detections in amber');
 exportgraphics(f,fullfile(out,'tag_detection.png'),'Resolution',110); close(f);
 end

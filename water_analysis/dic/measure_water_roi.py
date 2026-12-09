@@ -29,10 +29,10 @@ def undistort(uv, K, dist):
     return cv.undistortPoints(np.float64(uv).reshape(-1,1,2), K, dist, P=K).reshape(-1,2)
 
 
-def match_vertices(old_dir, new_dir, K, dist):
+def match_vertices(old_dir, new_dir, K, dist, views=VIEWS):
     found = {}
     diagnostics = []
-    for view, old_code, new_code, vertices in VIEWS:
+    for view, old_code, new_code, vertices in views:
         old_corners = np.int32(vertices)
         old = cv.imread(str(old_dir / filename(old_code)), cv.IMREAD_GRAYSCALE)
         new = cv.imread(str(new_dir / filename(new_code)), cv.IMREAD_GRAYSCALE)
@@ -71,23 +71,31 @@ def match_vertices(old_dir, new_dir, K, dist):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--photos", type=Path, default=ROOT/"photo_block_water")
-    parser.add_argument("--rectified", type=Path, default=HERE.parent/"rectified")
+    parser.add_argument("--analysis", type=Path, default=HERE.parent,
+                        help="Directory containing pose/, dic/, and rectified/ for this session.")
+    parser.add_argument("--rectified", type=Path, help="Override the default analysis/rectified output.")
+    parser.add_argument("--unloaded-codes", nargs=3, metavar=("FRONT","LEFT","RIGHT"),
+                        help="Filename times for this session's three unloaded reference frames.")
     args = parser.parse_args()
+    if args.rectified is None:
+        args.rectified = args.analysis/"rectified"
+    views = VIEWS if args.unloaded_codes is None else [
+        (v,old,code,corners) for (v,old,_,corners),code in zip(VIEWS,args.unloaded_codes)]
     c = json.loads((ROOT/"calibration_MF052_results"/"calibration.json").read_text())
     K, dist = np.array(c["K"]), np.array(c["distortion"])
-    points, quality = match_vertices(ROOT/"photo_metal_block",args.photos,K,dist)
-    with (HERE/"roi_match_check.csv").open("w",newline="",encoding="utf-8") as stream:
-        w=csv.writer(stream); w.writerow(["view","old_unloaded","water_unloaded","inliers",
+    points, quality = match_vertices(ROOT/"photo_metal_block",args.photos,K,dist,views)
+    with (args.analysis/"dic"/"roi_match_check.csv").open("w",newline="",encoding="utf-8") as stream:
+        w=csv.writer(stream); w.writerow(["view","old_unloaded","water_unloaded" if args.unloaded_codes is None else "session_unloaded","inliers",
             "reference_horizontal_span_px","median_error_ideal_px","p95_error_ideal_px"])
         w.writerows(quality)
     geom=json.loads((HERE.parent/"reference"/"plane.json").read_text())
     p0=np.array(geom["plane_point_world_mm"]);n=np.array(geom["plane_normal_towards_front_camera"])
     org=np.array(geom["world_origin_mm"]); axes=np.array([geom["axis_x"],geom["axis_down"]])
-    with (HERE.parent/"pose"/"camera_poses.csv").open(encoding="utf-8-sig") as file:
+    with (args.analysis/"pose"/"camera_poses.csv").open(encoding="utf-8-sig") as file:
         poses={row["file"]:row for row in csv.DictReader(file)}
     with (args.rectified/"roi.csv").open("w",newline="",encoding="utf-8") as stream:
         w=csv.writer(stream);w.writerow(["view","mm_per_px","tlx","tly","trx","try","brx","bry","blx","bly"])
-        for view,_,new_code,_ in VIEWS:
+        for view,_,new_code,_ in views:
             row=poses[filename(new_code)]
             R=np.array([float(row[f"R{i}{j}"]) for i in [1,2,3] for j in [1,2,3]]).reshape(3,3)
             center=np.array([float(row[k]) for k in ["Cx","Cy","Cz"]])
