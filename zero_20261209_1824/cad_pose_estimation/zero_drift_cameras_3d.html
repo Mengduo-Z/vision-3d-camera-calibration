@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero-Drift 3D Camera Poses — CAD Rig Frame</title>
+  <style>
+    :root {
+      --bg: #070B14;
+      --panel: #0F172A;
+      --border: #1E293B;
+      --border-hi: #334155;
+      --fg: #F1F5F9;
+      --muted: #94A3B8;
+      --primary: #3B82F6;
+      --primary-fg: #FFFFFF;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 18px 24px;
+    }
+    .header {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+      gap: 8px 16px; margin-bottom: 12px;
+    }
+    .header h1 {
+      margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--fg);
+    }
+    .header .sub {
+      font-size: 12px; color: var(--muted);
+    }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 12px; padding-bottom: 10px; margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .btn-group {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    }
+    button {
+      appearance: none;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border-hi);
+      border-radius: 7px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+      user-select: none;
+    }
+    button:hover {
+      color: var(--fg);
+      border-color: #64748B;
+    }
+    button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    button.active-green {
+      background: #059669;
+      color: #FFFFFF;
+      border-color: #059669;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: min(62vh, 520px);
+      min-height: 360px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-hi);
+      background: #0B1120;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas:active { cursor: grabbing; }
+    .hud-bl {
+      pointer-events: none;
+      position: absolute; left: 12px; bottom: 10px;
+      font-size: 12px; color: var(--muted);
+      background: rgba(7, 11, 20, 0.78);
+      padding: 4px 9px; border-radius: 6px;
+      border: 1px solid rgba(51, 65, 85, 0.6);
+    }
+    .hud-tr {
+      pointer-events: none;
+      position: absolute; right: 12px; top: 10px;
+      font-size: 11.5px; color: #CBD5E1;
+      background: rgba(7, 11, 20, 0.80);
+      padding: 4px 9px; border-radius: 6px;
+      border: 1px solid rgba(51, 65, 85, 0.6);
+    }
+    .legend {
+      display: flex; flex-wrap: wrap; align-items: center;
+      gap: 6px 14px; margin-top: 10px;
+      font-size: 12px; color: #CBD5E1;
+    }
+    .leg-item {
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .dot {
+      width: 10px; height: 10px; border-radius: 999px; display: inline-block;
+    }
+    .sq {
+      width: 10px; height: 10px; border-radius: 2px; display: inline-block; border: 1.5px solid;
+    }
+    .table-wrap {
+      margin-top: 14px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 7px 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.9);
+    }
+    th:first-child, td:first-child { text-align: left; }
+    tr:last-child td { border-bottom: none; }
+    tr.dim { opacity: 0.35; }
+    .footer-note {
+      margin-top: 10px; font-size: 11.5px; color: var(--muted); line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="header">
+      <h1>Zero-Drift 3D Camera Poses in CAD Rig Frame</h1>
+      <span class="sub">photo_zero (G1–G7) · 6 reliable AprilTags (ID 0,2,4,6,3,7) · calibration_20261209_1710</span>
+    </div>
+
+    <div class="toolbar">
+      <div class="btn-group" role="group" aria-label="View angle">
+        <button data-view="iso" class="vbtn">Iso</button>
+        <button data-view="top" class="vbtn">Top (XY)</button>
+        <button data-view="side" class="vbtn">Side (YZ)</button>
+        <button data-view="behind" class="vbtn">Behind Cam</button>
+      </div>
+      <div class="btn-group" role="group" aria-label="Camera subset">
+        <button data-set="all" class="sbtn">All 7</button>
+        <button data-set="level" class="sbtn">3 Level (G1–G3)</button>
+        <button data-set="high" class="sbtn">3 High (G5–G7)</button>
+      </div>
+      <div class="btn-group" role="group" aria-label="Tag scale">
+        <button data-scale="2893" class="kbtn">Tag 28.93 mm (CAD-verified)</button>
+        <button data-scale="3000" class="kbtn">Tag 30.00 mm (nominal)</button>
+      </div>
+    </div>
+
+    <div id="wrap" class="canvas-wrap">
+      <canvas id="c"></canvas>
+      <div id="scaleHud" class="hud-tr">Scale: 28.93 mm (CAD-verified, s = 0.9643)</div>
+      <div class="hud-bl">Drag to orbit · Scroll to zoom · Double-click to reset · CAD rig frame (mm) · chevron = camera UP</div>
+    </div>
+
+    <div class="legend">
+      <span class="leg-item"><span class="dot" style="background:#DC2626"></span>G1 Front</span>
+      <span class="leg-item"><span class="dot" style="background:#2563EB"></span>G2 Left</span>
+      <span class="leg-item"><span class="dot" style="background:#7C3AED"></span>G3 Right</span>
+      <span class="leg-item"><span class="dot" style="background:#EA580C"></span>G4 Low</span>
+      <span class="leg-item"><span class="dot" style="background:#059669"></span>G5 High-F</span>
+      <span class="leg-item"><span class="dot" style="background:#DB2777"></span>G6 High-R</span>
+      <span class="leg-item"><span class="dot" style="background:#0891B2"></span>G7 High-L</span>
+      <span class="leg-item"><span class="sq" style="background:#141C24;border-color:#10B981"></span>6 Reliable Tags</span>
+      <span class="leg-item"><span class="sq" style="background:#F5DCC3;border-color:#EA580C"></span>Excluded ID 1 &amp; 5</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Camera Group</th>
+            <th>X (mm)</th>
+            <th>Y (mm)</th>
+            <th>Z (mm)</th>
+            <th>Dist to Mid-Span</th>
+            <th>Yaw (°)</th>
+            <th>Pitch Down (°)</th>
+            <th>Roll (°)</th>
+            <th>6-Tag RMS (px)</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="footer-note">
+      <strong>CAD Frame Convention:</strong> Origin <code>(0, 0, 0)</code> = mid-span (X=0), front speckled specimen face (Y=0), baseplate top surface (Z=0).
+      Axes: <span style="color:#F87171">+X right</span>, <span style="color:#4ADE80">+Y into specimen depth</span>, <span style="color:#60A5FA">+Z up</span>.
+      Coplanar comparison against the 46.00 mm bare 3D-printed 02-tag-stand indicates printed black-square side = 28.93 ± 0.12 mm (~3.6% printer shrink), dropping unshifted CAD wireframe error from 110 px to 14 px (0.67 mm).
+    </div>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const tbody = document.getElementById('tbody');
+  const scaleHud = document.getElementById('scaleHud');
+  const vbtns = Array.from(document.querySelectorAll('.vbtn'));
+  const sbtns = Array.from(document.querySelectorAll('.sbtn'));
+  const kbtns = Array.from(document.querySelectorAll('.kbtn'));
+
+  const CAMS = [{"g": "G1", "name": "G1 Front", "tier": "level", "col": "#DC2626", "C30": [7.9, -323.7, 64.5], "C2893": [7.6, -312.1, 62.2], "opt": [-0.0199, 0.9998, -0.0046], "r": [0.9998, 0.0198, -0.0082], "u": [0.0081, 0.0048, 1.0], "yaw": -1.1, "pitch": 0.3, "roll": 0.5, "rms": 1.62}, {"g": "G2", "name": "G2 Left", "tier": "level", "col": "#2563EB", "C30": [-71.4, -306.2, 66.1], "C2893": [-68.8, -295.3, 63.8], "opt": [0.1587, 0.9873, -0.0105], "r": [0.9873, -0.1588, -0.0077], "u": [0.0092, 0.0092, 0.9999], "yaw": 9.1, "pitch": 0.6, "roll": 0.4, "rms": 1.67}, {"g": "G3", "name": "G3 Right", "tier": "level", "col": "#7C3AED", "C30": [124.0, -285.3, 63.0], "C2893": [119.6, -275.1, 60.8], "opt": [-0.2781, 0.9605, 0.0022], "r": [0.9605, 0.2782, -0.0082], "u": [0.0084, 0.0002, 1.0], "yaw": -16.1, "pitch": -0.1, "roll": 0.5, "rms": 1.99}, {"g": "G4", "name": "G4 Low", "tier": "low", "col": "#EA580C", "C30": [-4.0, -335.0, 54.3], "C2893": [-3.9, -323.0, 52.4], "opt": [-0.0008, 0.9864, 0.1642], "r": [1.0, 0.0017, -0.0052], "u": [0.0054, -0.1642, 0.9864], "yaw": -0.0, "pitch": -9.5, "roll": 0.3, "rms": 1.74}, {"g": "G5", "name": "G5 High-F", "tier": "high", "col": "#059669", "C30": [-5.5, -314.7, 154.8], "C2893": [-5.3, -303.5, 149.3], "opt": [0.0116, 0.9817, -0.19], "r": [0.9999, -0.0125, -0.0035], "u": [0.0058, 0.19, 0.9818], "yaw": 0.7, "pitch": 11.0, "roll": 0.2, "rms": 2.25}, {"g": "G6", "name": "G6 High-R", "tier": "high", "col": "#DB2777", "C30": [108.9, -287.9, 152.7], "C2893": [105.0, -277.6, 147.2], "opt": [-0.2427, 0.9525, -0.1839], "r": [0.9692, 0.2462, -0.0043], "u": [-0.0412, 0.1793, 0.9829], "yaw": -14.3, "pitch": 10.6, "roll": 0.2, "rms": 2.94}, {"g": "G7", "name": "G7 High-L", "tier": "high", "col": "#0891B2", "C30": [-115.9, -282.9, 156.8], "C2893": [-111.8, -272.8, 151.2], "opt": [0.2663, 0.9439, -0.1955], "r": [0.9622, -0.2723, -0.0039], "u": [0.0569, 0.1871, 0.9807], "yaw": 15.8, "pitch": 11.3, "roll": 0.2, "rms": 2.57}];
+  const TAGS_RELIABLE = [{"id": 2, "c30": [-186.5, -0.2, 86.7], "c2893": [-179.8, -0.2, 83.6], "vert": true}, {"id": 4, "c30": [-187.7, 0.2, 24.2], "c2893": [-181.0, 0.2, 23.4], "vert": true}, {"id": 6, "c30": [187.3, 0.1, 84.9], "c2893": [180.6, 0.1, 81.9], "vert": true}, {"id": 0, "c30": [186.9, -0.1, 22.3], "c2893": [180.3, -0.1, 21.6], "vert": true}, {"id": 3, "c30": [-85.8, -3.1, 0.6], "c2893": [-82.7, -3.0, 0.6], "vert": false}, {"id": 7, "c30": [82.4, -3.4, -0.6], "c2893": [79.5, -3.3, -0.6], "vert": false}];
+  const TAGS_EXCLUDED = [{"id": 1, "c30": [-24.0, -49.8, -11.0], "c2893": [-23.2, -48.1, -11.0]}, {"id": 5, "c30": [21.8, -49.5, -11.0], "c2893": [21.0, -47.8, -11.0]}];
+
+  const VIEWS = {
+    iso:    { yaw: -36, pitch: 28, zoom: 1.00 },
+    top:    { yaw:   0, pitch: 88, zoom: 0.95 },
+    side:   { yaw:  90, pitch:  4, zoom: 1.08 },
+    behind: { yaw:   0, pitch: 18, zoom: 1.05 },
+  };
+  let state = { yaw: -36, pitch: 28, zoom: 1.00, view: 'iso', set: 'all', scale: '2893' };
+  let anim = null;
+
+  const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+  const mul = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const norm = (a) => { const l = Math.hypot(a[0],a[1],a[2])||1; return [a[0]/l,a[1]/l,a[2]/l]; };
+
+  function getCamC(cm) { return state.scale === '2893' ? cm.C2893 : cm.C30; }
+  function getTagC(t)  { return state.scale === '2893' ? t.c2893 : t.c30; }
+
+  function renderTable() {
+    const isVer = state.scale === '2893';
+    scaleHud.textContent = isVer
+      ? 'Scale: 28.93 mm (CAD-verified, s = 0.9643 · pos ~0.4 mm, rot ~0.06°)'
+      : 'Scale: 30.00 mm (nominal unscaled · +3.7% radial scale vs CAD)';
+    tbody.innerHTML = CAMS.map(cm => {
+      const C = getCamC(cm);
+      const dist = Math.hypot(C[0], C[1], C[2] - 59.0);
+      const active = state.set === 'all' || cm.tier === state.set;
+      return `<tr class="${active ? '' : 'dim'}">
+        <td><span class="dot" style="background:${cm.col};margin-right:7px;vertical-align:middle"></span><strong>${cm.name}</strong></td>
+        <td>${C[0] >= 0 ? '+' : ''}${C[0].toFixed(1)}</td>
+        <td>${C[1].toFixed(1)}</td>
+        <td>+${C[2].toFixed(1)}</td>
+        <td>${dist.toFixed(1)} mm</td>
+        <td>${cm.yaw >= 0 ? '+' : ''}${cm.yaw.toFixed(1)}°</td>
+        <td>${cm.pitch >= 0 ? '+' : ''}${cm.pitch.toFixed(1)}°</td>
+        <td>${cm.roll >= 0 ? '+' : ''}${cm.roll.toFixed(1)}°</td>
+        <td>${cm.rms.toFixed(2)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function styleBtns() {
+    vbtns.forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
+    sbtns.forEach(b => b.classList.toggle('active', b.dataset.set === state.set));
+    kbtns.forEach(b => {
+      b.classList.remove('active', 'active-green');
+      if (b.dataset.scale === state.scale) b.classList.add(state.scale === '2893' ? 'active-green' : 'active');
+    });
+  }
+
+  function resize() {
+    const wrap = document.getElementById('wrap');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)) {
+      canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+    }
+    draw();
+  }
+
+  function addBox(faces, x0, x1, y0, y1, z0, z1, rgb, edge) {
+    faces.push({ pts:[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], rgb, edge });
+    faces.push({ pts:[[x0,y1,z0],[x1,y1,z0],[x1,y0,z0],[x0,y0,z0]], rgb, edge });
+    faces.push({ pts:[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], rgb, edge });
+    faces.push({ pts:[[x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]], rgb, edge });
+    faces.push({ pts:[[x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]], rgb, edge });
+    faces.push({ pts:[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]], rgb, edge });
+  }
+
+  function draw() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = canvas.width / dpr, H = canvas.height / dpr;
+    if (W <= 0 || H <= 0) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#111827'); g.addColorStop(1, '#0B1120');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const gridCol = 'rgba(100,116,139,0.28)';
+
+    const yawR = state.yaw * Math.PI / 180;
+    const pitR = state.pitch * Math.PI / 180;
+    const target = [0, -85, 62];
+    const dist = 940;
+    const camDir = [Math.sin(yawR)*Math.cos(pitR), -Math.cos(yawR)*Math.cos(pitR), Math.sin(pitR)];
+    const camPos = add(target, mul(camDir, dist));
+    const fwd = norm(sub(target, camPos));
+    const wUp = Math.abs(fwd[2]) > 0.995 ? [0, 1, 0] : [0, 0, 1];
+    const right = norm(cross(fwd, wUp));
+    const up = cross(right, fwd);
+    const fov = Math.min(W * 0.95, H * 1.55) * 1.38 * state.zoom;
+    const cx = W * 0.5, cy = H * 0.52;
+
+    const proj = (p) => {
+      const rel = sub(p, camPos);
+      const cz = dot(rel, fwd);
+      const s = fov / Math.max(cz, 25);
+      return [cx + dot(rel, right)*s, cy - dot(rel, up)*s, cz];
+    };
+
+    const queue = [];
+    for (let x = -250; x <= 250; x += 50) {
+      queue.push({ k:'l', z: 9999, a: proj([x, -380, -11]), b: proj([x, 200, -11]), col: gridCol, w: 0.9 });
+    }
+    for (let y = -350; y <= 200; y += 50) {
+      queue.push({ k:'l', z: 9999, a: proj([-250, y, -11]), b: proj([250, y, -11]), col: gridCol, w: 0.9 });
+    }
+
+    const faces = [];
+    // Baseplate 414 x 209 x 11 (exact CAD)
+    addBox(faces, -207, 207, -29.5, 179.5, -11, 0, [130, 142, 158], 'rgba(30,41,59,0.55)');
+    // Two fixed roller cradles (X = +-120 mm) & Ø16 rollers
+    for (const sx of [-120, 120]) {
+      addBox(faces, sx-18, sx+18, -25, 175, 0, 14, [37, 111, 184], 'rgba(15,44,74,0.6)');
+      addBox(faces, sx-14, sx+14, -15, -2, 14, 49, [37, 111, 184], 'rgba(15,44,74,0.6)');
+      addBox(faces, sx-14, sx+14, 152, 165, 14, 49, [37, 111, 184], 'rgba(15,44,74,0.6)');
+      addBox(faces, sx-7.5, sx+7.5, -15, 165, 38.5, 54, [155, 168, 182], 'rgba(51,65,85,0.6)');
+    }
+    // Two 02 vertical tag stands
+    const standX = state.scale === '2893' ? 180.5 : 187.1;
+    for (const sx of [-standX, standX]) {
+      addBox(faces, sx-23, sx+23, 0, 8, 0, 103, [175, 182, 192], 'rgba(30,41,59,0.55)');
+      addBox(faces, sx-23, sx+23, 8, 45, 0, 7, [175, 182, 192], 'rgba(30,41,59,0.55)');
+    }
+    // Specimen 300 x 150 x 10 mm
+    addBox(faces, -150, 150, 0, 150, 54, 64, [232, 237, 244], 'rgba(30,41,59,0.75)');
+
+    const halfTag = state.scale === '2893' ? 14.47 : 15.0;
+    for (const t of TAGS_RELIABLE) {
+      const [tx, ty, tz] = getTagC(t);
+      const pts = t.vert
+        ? [[tx-halfTag,ty-0.8,tz-halfTag],[tx+halfTag,ty-0.8,tz-halfTag],[tx+halfTag,ty-0.8,tz+halfTag],[tx-halfTag,ty-0.8,tz+halfTag]]
+        : [[tx-halfTag,ty-halfTag,tz+0.8],[tx+halfTag,ty-halfTag,tz+0.8],[tx+halfTag,ty+halfTag,tz+0.8],[tx-halfTag,ty+halfTag,tz+0.8]];
+      faces.push({ pts, rgb:[20,28,36], edge:'#10B981', unlit:true, bias:-4 });
+    }
+    for (const t of TAGS_EXCLUDED) {
+      const [tx, ty, tz] = getTagC(t);
+      const pts = [[tx-halfTag,ty-halfTag,tz+0.8],[tx+halfTag,ty-halfTag,tz+0.8],[tx+halfTag,ty+halfTag,tz+0.8],[tx-halfTag,ty+halfTag,tz+0.8]];
+      faces.push({ pts, rgb:[245,220,195], edge:'#EA580C', unlit:true, bias:-3 });
+    }
+
+    const L1 = norm([-0.45, -0.65, 0.62]);
+    for (const f of faces) {
+      const n = norm(cross(sub(f.pts[1], f.pts[0]), sub(f.pts[2], f.pts[0])));
+      if (dot(n, sub(camPos, f.pts[0])) <= 0) continue;
+      const pp = f.pts.map(proj);
+      const zAvg = pp.reduce((s, p) => s + p[2], 0) / pp.length + (f.bias || 0);
+      let [r, gr, b] = f.rgb;
+      if (!f.unlit) {
+        const k = 0.42 + 0.52 * Math.max(0, dot(n, L1));
+        r = Math.min(255, r*k); gr = Math.min(255, gr*k); b = Math.min(255, b*k);
+      }
+      queue.push({ k:'f', z:zAvg, pp, fill:`rgb(${r|0},${gr|0},${b|0})`, edge:f.edge });
+    }
+
+    // CAD origin axes
+    const o = proj([0,0,1]);
+    queue.push({ k:'l', z:o[2]-10, a:o, b:proj([48,0,1]), col:'#EF4444', w:2.3 });
+    queue.push({ k:'l', z:o[2]-10, a:o, b:proj([0,48,1]), col:'#22C55E', w:2.3 });
+    queue.push({ k:'l', z:o[2]-10, a:o, b:proj([0,0,49]), col:'#3B82F6', w:2.3 });
+
+    const activeCams = CAMS.filter(cm => state.set === 'all' || cm.tier === state.set);
+    for (const cm of activeCams) {
+      const C = getCamC(cm);
+      const d = 38, hw = 18.5, hh = 13.8;
+      const fc = add(C, mul(cm.opt, d));
+      const tl = add(sub(fc, mul(cm.r, hw)), mul(cm.u, hh));
+      const tr = add(add(fc, mul(cm.r, hw)), mul(cm.u, hh));
+      const br = sub(add(fc, mul(cm.r, hw)), mul(cm.u, hh));
+      const bl = sub(sub(fc, mul(cm.r, hw)), mul(cm.u, hh));
+      const upTip = add(mul(add(tl, tr), 0.5), mul(cm.u, 9));
+
+      const pC = proj(C), pTL = proj(tl), pTR = proj(tr), pBR = proj(br), pBL = proj(bl), pUp = proj(upTip);
+      const zc = pC[2];
+
+      queue.push({ k:'poly', z: zc - 1, pp:[pC, pTL, pTR], fill: cm.col + '2E', stroke: cm.col });
+      queue.push({ k:'poly', z: zc - 1, pp:[pC, pTR, pBR], fill: cm.col + '22', stroke: cm.col });
+      queue.push({ k:'poly', z: zc - 1, pp:[pC, pBR, pBL], fill: cm.col + '22', stroke: cm.col });
+      queue.push({ k:'poly', z: zc - 1, pp:[pC, pBL, pTL], fill: cm.col + '2E', stroke: cm.col });
+      queue.push({ k:'l', z: zc - 2, a: pTL, b: pUp, col: cm.col, w: 1.8 });
+      queue.push({ k:'l', z: zc - 2, a: pTR, b: pUp, col: cm.col, w: 1.8 });
+      const tHit = Math.min((0 - C[1]) / Math.max(cm.opt[1], 1e-4), 380);
+      const pHit = proj(add(C, mul(cm.opt, tHit)));
+      queue.push({ k:'l', z: (zc + pHit[2])*0.5, a: proj(fc), b: pHit, col: cm.col, w: 1.3, dash:[5,4] });
+      const pDrop = proj([C[0], C[1], -11]);
+      queue.push({ k:'l', z: zc + 2, a: pC, b: pDrop, col: cm.col + '77', w: 1.0, dash:[3,3] });
+      queue.push({ k:'dot', z: zc - 4, p: pC, col: cm.col, lbl: cm.g });
+    }
+
+    queue.sort((a, b) => b.z - a.z);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const it of queue) {
+      if (it.k === 'f') {
+        ctx.beginPath(); ctx.moveTo(it.pp[0][0], it.pp[0][1]);
+        for (let i = 1; i < it.pp.length; i++) ctx.lineTo(it.pp[i][0], it.pp[i][1]);
+        ctx.closePath(); ctx.fillStyle = it.fill; ctx.fill();
+        if (it.edge) { ctx.strokeStyle = it.edge; ctx.lineWidth = 0.85; ctx.setLineDash([]); ctx.stroke(); }
+      } else if (it.k === 'poly') {
+        ctx.beginPath(); ctx.moveTo(it.pp[0][0], it.pp[0][1]);
+        for (let i = 1; i < it.pp.length; i++) ctx.lineTo(it.pp[i][0], it.pp[i][1]);
+        ctx.closePath(); ctx.fillStyle = it.fill; ctx.fill();
+        ctx.strokeStyle = it.stroke; ctx.lineWidth = 1.4; ctx.setLineDash([]); ctx.stroke();
+      } else if (it.k === 'l') {
+        ctx.beginPath(); ctx.setLineDash(it.dash || []);
+        ctx.strokeStyle = it.col; ctx.lineWidth = it.w;
+        ctx.moveTo(it.a[0], it.a[1]); ctx.lineTo(it.b[0], it.b[1]); ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (it.k === 'dot') {
+        ctx.beginPath(); ctx.arc(it.p[0], it.p[1], 4.8, 0, Math.PI*2);
+        ctx.fillStyle = it.col; ctx.fill();
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillText(it.lbl, it.p[0], it.p[1] - 7);
+      }
+    }
+  }
+
+  function animTo(v) {
+    if (anim) cancelAnimationFrame(anim);
+    const s = { yaw: state.yaw, pitch: state.pitch, zoom: state.zoom };
+    const dy = ((v.yaw - s.yaw + 540) % 360) - 180;
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / 260), e = 1 - Math.pow(1 - t, 3);
+      state.yaw = s.yaw + dy * e; state.pitch = s.pitch + (v.pitch - s.pitch) * e; state.zoom = s.zoom + (v.zoom - s.zoom) * e;
+      draw();
+      if (t < 1) anim = requestAnimationFrame(step); else anim = null;
+    };
+    anim = requestAnimationFrame(step);
+  }
+
+  let drag = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', ev => {
+    if (anim) { cancelAnimationFrame(anim); anim = null; }
+    drag = true; lx = ev.clientX; ly = ev.clientY; state.view = null; styleBtns();
+    canvas.setPointerCapture(ev.pointerId);
+  });
+  canvas.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    state.yaw -= (ev.clientX - lx) * 0.48;
+    state.pitch = Math.max(-15, Math.min(89, state.pitch + (ev.clientY - ly) * 0.42));
+    lx = ev.clientX; ly = ev.clientY; draw();
+  });
+  canvas.addEventListener('pointerup', () => drag = false);
+  canvas.addEventListener('pointercancel', () => drag = false);
+  canvas.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    state.zoom = Math.max(0.55, Math.min(2.4, state.zoom * (ev.deltaY > 0 ? 0.92 : 1.09)));
+    draw();
+  }, { passive: false });
+  canvas.addEventListener('dblclick', () => { state.view = 'iso'; styleBtns(); animTo(VIEWS.iso); });
+
+  vbtns.forEach(b => b.addEventListener('click', () => { state.view = b.dataset.view; styleBtns(); animTo(VIEWS[state.view]); }));
+  sbtns.forEach(b => b.addEventListener('click', () => { state.set = b.dataset.set; styleBtns(); renderTable(); draw(); }));
+  kbtns.forEach(b => b.addEventListener('click', () => { state.scale = b.dataset.scale; styleBtns(); renderTable(); draw(); }));
+  window.addEventListener('resize', resize);
+  styleBtns(); renderTable(); resize();
+})();
+</script>
+</body>
+</html>
