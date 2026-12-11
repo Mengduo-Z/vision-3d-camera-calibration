@@ -1,0 +1,51 @@
+{
+  "tag_edge_mm": 28.7,
+  "reference_base_plane": "reference_base_plane.json",
+  "reference_offset_at_measured_tag_scale_mm": 81.56097777006667,
+  "image": {
+    "unloaded": {
+      "minimum_clearance_mm": 54.85687959491852,
+      "position_along_visible_face_percent": 72.88461538461539
+    },
+    "loaded": {
+      "minimum_clearance_mm": 49.947792312871854,
+      "position_along_visible_face_percent": 45.57692307692307
+    }
+  },
+  "native_image_repeat": {
+    "base_plane_in_measured_frame": {
+      "unit_down_normal_xyz": [
+        0.0193339284409822,
+        0.9997151624578215,
+        -0.01399261101332303
+      ],
+      "offset_mm": 81.6343753588272,
+      "frame_count": 16,
+      "corner_count_3d": 8,
+      "tag_ids_left_right": [
+        3,
+        7
+      ],
+      "tag_reprojection_rms_px_left_right": [
+        2.3104107577409665,
+        1.2903690238688956
+      ],
+      "max_corner_distance_to_plane_mm": 0.32080750166379346
+    },
+    "image": {
+      "unloaded": {
+        "minimum_clearance_mm": 54.86972442286238,
+        "position_along_visible_face_percent": 72.88461538461539
+      },
+      "loaded": {
+        "minimum_clearance_mm": 49.97636940809076,
+        "position_along_visible_face_percent": 45.57692307692307
+      }
+    },
+    "image_decrease_mm": 4.893355014771622
+  },
+  "image_decrease_mm": 4.909087282046663,
+  "measured_decrease_mm": 4.59,
+  "image_minus_measured_mm": 0.3190872820466595,
+  "difference_relative_to_measurement_pct": 6.951792637182108
+}

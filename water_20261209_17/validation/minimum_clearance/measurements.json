@@ -1,0 +1,10 @@
+{
+  "measurement": "Minimum clearance between the underside of the foam board and the top of the base",
+  "unloaded_mm": 55.32,
+  "loaded_mm": 50.73,
+  "board_thickness_mm": 19.6,
+  "tag_outer_edge_mm": 28.7,
+  "operator_observation": "The unloaded foam board had some play on the supports and seated against them after loading.",
+  "same_loading_cycle_as_photos": null,
+  "measurement_location_across_board_width": null
+}

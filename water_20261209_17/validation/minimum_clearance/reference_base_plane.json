@@ -1,0 +1,13 @@
+{
+  "source": "Baseplate fit used for the initial water-photo minimum-clearance estimate, 2026-12-11",
+  "coordinate_frame": "December water tag-2 frame, nominal 30 mm tag",
+  "equation": "n dot X = offset_mm, n points down toward the base",
+  "source_tag_edge_mm": 30.0,
+  "frame_count": 16,
+  "tag_ids_left_right": [3, 7],
+  "corner_count_3d": 8,
+  "unit_down_normal_xyz": [0.01915756, 0.99974914, -0.01160384],
+  "offset_mm": 85.25537746,
+  "tag_reprojection_rms_px_left_right": [2.26, 1.23],
+  "max_corner_distance_to_plane_mm_approx": 0.31
+}
