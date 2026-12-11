@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 RUN = HERE.parent
 sys.path.insert(0, str(RUN))
 from rectify import fit_bundle, project
+from tag_scale import SCALE_FACTOR
 
 
 def rows(path):
@@ -134,7 +135,7 @@ def main():
     for name in sorted({r["second_view"] for r in tracks}):
         cloud = values([r for r in tracks if r["second_view"] == name], ["X_mm","Y_mm","Z_mm"])
         A = np.column_stack((cloud[:,:2], np.ones(len(cloud))))
-        fitted = least_squares(lambda p: A@p-cloud[:,2], plane, loss="soft_l1",f_scale=.25)
+        fitted = least_squares(lambda p: A@p-cloud[:,2], plane, loss="soft_l1",f_scale=.25*SCALE_FACTOR)
         record(f"common_plane_from_front_and_{Path(name).stem}",bend(poses,fitted.x))
     for dz in (-1,1):
         record(f"common_depth_offset_{dz:+}mm",bend(poses,unloaded_dz=dz,loaded_dz=dz))

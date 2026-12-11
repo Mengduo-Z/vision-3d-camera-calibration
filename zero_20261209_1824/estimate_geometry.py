@@ -41,7 +41,7 @@ def triangulate_pair(keys, descriptors, side, region, fit0, fit1, K, dist):
     ref, target = ref[unique], target[unique]
     rays, transforms = [], []
     for metric_pixels, pose in ((ref,fit0), (target,fit1)):
-        xy = metric_pixels * .125 + [40, -12]
+        xy = metric_pixels * water.GRID_PITCH_MM + np.array([40, -12]) * water.SCALE_FACTOR
         xyz = np.column_stack((xy, np.zeros(len(xy))))
         uv = water.project(xyz, pose, K, dist)
         rays.append(cv.undistortPoints(uv[:,None],K,dist).reshape(-1,2).T)
@@ -68,9 +68,10 @@ def estimate_plane(files, poses, K, dist, output):
     xyz = np.float64([r[2:] for r in pairs])
     fit = np.array([r[1] == "fit" for r in pairs])
     A = np.column_stack((xyz[:,:2], np.ones(len(xyz))))
-    if fit.sum() < 60 or min(np.ptp(xyz[fit], axis=0)[:2] / [215,12]) < 1:
+    if fit.sum() < 60 or min(np.ptp(xyz[fit], axis=0)[:2] / (np.array([215,12]) * water.SCALE_FACTOR)) < 1:
         raise ValueError("Triangulated face matches do not cover the speckled face")
-    plane = least_squares(lambda p: A[fit] @ p - xyz[fit,2], np.zeros(3), loss="soft_l1",f_scale=.25).x
+    plane = least_squares(lambda p: A[fit] @ p - xyz[fit,2], np.zeros(3),
+                          loss="soft_l1", f_scale=.25 * water.SCALE_FACTOR).x
     err = A @ plane - xyz[:,2]
     water.table(output/"plane_tracks.csv",["second_view","usage","X_mm","Y_mm","Z_mm","plane_minus_observed_depth_mm"],
                 [[*r,e] for r,e in zip(pairs,err)])
@@ -80,6 +81,7 @@ def estimate_plane(files, poses, K, dist, output):
         stats[file] = {"tracks":int(use.sum()), "depth_rms_mm":float(np.sqrt(np.mean(err[use]**2))),
                        "median_depth_residual_mm":float(np.median(err[use]))}
     water.save_json(output/"plane.json", {"equation":"Z = a X + b Y + c, millimetres in tag 2 frame.",
+                    "tag_black_edge_mm":water.TAG_EDGE_MM,
                     "a_b_c":plane.tolist(),"first_view":files[0].name,"fit_views":[files[i].name for i in (4,8)],
                     "fit_tracks":int(fit.sum()), "fit_span_xy_mm":np.ptp(xyz[fit,:2],axis=0).tolist(),
                     "fit_depth_rms_mm":float(np.sqrt(np.mean(err[fit]**2))),

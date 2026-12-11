@@ -15,7 +15,8 @@ RECT = HERE.parent / "rectified"
 sys.path.insert(0, str(HERE.parents[1] / "water_analysis" / "validation"))
 from validate_water_displacement import summarize as optical_flow_check
 
-SCALE = 0.125
+sys.path.insert(0, str(HERE.parent))
+from tag_scale import GRID_PITCH_MM as SCALE
 RADIUS = 26
 SEARCH = 76
 
@@ -29,8 +30,9 @@ def write_rows(filename, rows):
 
 def grid_points(roi):
     x, top, bottom = roi.T
+    # Keep the 24-pixel column pitch and the original upper/middle/lower subsets.
     columns = np.linspace(x[0]+RADIUS+5, x[-1]-RADIUS-5,
-                          round((x[-1]-x[0]-2*(RADIUS+5))*SCALE/3)+1)
+                          round((x[-1]-x[0]-2*(RADIUS+5))/24)+1)
     points = []
     for column in columns:
         lower = np.interp(column, x, bottom) - RADIUS - 3
@@ -104,10 +106,11 @@ def compare(name, a, b, refpoints, material, frac, fields, profiles, summaries):
     track = np.arange(len(material)) % 3
     strain = np.full(len(material), np.nan)
     for i in np.flatnonzero(good):
-        dx = (material[:,0]-material[i,0])*SCALE
-        use = good & (track == track[i]) & (np.abs(dx) <= 10)
-        if use.sum() >= 5 and dx[use].min()<0<dx[use].max() and np.ptp(dx[use])>=15:
-            strain[i] = np.polyfit(dx[use],disp[use,0],1)[0]
+        # A 160-pixel gauge is 19.13 measured mm; require 120 pixels of coverage.
+        dx_px = material[:,0] - material[i,0]
+        use = good & (track == track[i]) & (np.abs(dx_px) <= 80)
+        if use.sum() >= 5 and dx_px[use].min()<0<dx_px[use].max() and np.ptp(dx_px[use])>=120:
+            strain[i] = np.polyfit(dx_px[use],uv[use,0],1)[0]
     for i,(xy,pt) in enumerate(zip(material,refpoints)):
         fields.append(dict(comparison=name,frac=frac[i],track=track[i]+1,
                            material_x_px=xy[0],material_y_px=xy[1],reference_x_px=pt[0],reference_y_px=pt[1],
@@ -140,7 +143,7 @@ def main():
     cv.setNumThreads(3)
     grid = json.loads((RECT/"grid.json").read_text(encoding="utf-8-sig"))
     if not np.isclose(grid["mm_per_pixel"], SCALE):
-        raise ValueError("This ROI and subset size require a 0.125 mm per pixel grid")
+        raise ValueError("Grid pitch is inconsistent with the measured tag scale and fixed subset coordinates")
     with (RECT/"manifest.csv").open(newline="",encoding="utf-8-sig") as src:
         rows = list(csv.DictReader(src))
     groups = {}

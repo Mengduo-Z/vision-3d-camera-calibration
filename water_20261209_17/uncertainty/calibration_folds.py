@@ -17,8 +17,7 @@ import rectify
 
 
 def front_groups(files, poses, K, dist, plane):
-    X, _, xyz = rectify.plane_grid(*plane[:2])
-    xyz[:, 2] += plane[2]
+    X, _, xyz = rectify.plane_grid(*plane[:2], intercept=plane[2])
     rectified = [rectify.remap(rectify.gray(path), xyz, p, K, dist, X.shape)
                  for path, p in zip(files[:8], poses[:8])]
     return [np.rint(np.mean(batch, axis=0)).astype(np.uint8)

@@ -2,6 +2,7 @@
 import csv
 import itertools
 import json
+import sys
 from pathlib import Path
 
 import cv2 as cv
@@ -10,7 +11,10 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 RECT = HERE.parent / "rectified"
-# Pixel coordinates on the 0.125-mm rectified grid. The endpoints establish
+sys.path.insert(0, str(HERE.parent))
+from tag_scale import GRID_PITCH_MM
+
+# Pixel coordinates on the fixed 2361 x 601 rectified grid. The endpoints establish
 # the same span fractions as the face ROI used for material-point DIC.
 LEFT, RIGHT = 104, 2184
 XS = np.arange(LEFT + 40, RIGHT - 39, 4)
@@ -63,7 +67,7 @@ def displacement(a, b, scale):
 def main():
     grid = json.loads((RECT / "grid.json").read_text())
     scale = grid["mm_per_pixel"]
-    if not np.isclose(scale, 0.125) or (grid["width_px"], grid["height_px"]) != (2361, 601):
+    if not np.isclose(scale, GRID_PITCH_MM) or (grid["width_px"], grid["height_px"]) != (2361, 601):
         raise ValueError("Check search window and span for this rectified grid")
     groups = {"unloaded": [], "loaded": []}
     with (RECT / "manifest.csv").open(newline="", encoding="utf-8-sig") as src:

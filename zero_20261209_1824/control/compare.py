@@ -16,7 +16,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 RUN = HERE.parent
 sys.path.insert(0, str(RUN / "dic"))
-from zero_dic import grid_points, measure
+from zero_dic import SCALE, grid_points, measure
 
 
 def read_table(path):
@@ -137,6 +137,13 @@ def compare(frozen):
     points = grid_points(roi)
     fractions = (points[:,0] - roi[0,0]) / (roi[-1,0] - roi[0,0])
     grid = json.loads((normal / "grid.json").read_text(encoding="utf-8-sig"))
+    frozen_grid = json.loads((frozen / "grid.json").read_text(encoding="utf-8-sig"))
+    dimensions = ("width_px", "height_px")
+    metric_keys = ("mm_per_pixel", "x_at_col1_mm", "y_at_row1_mm", "tag_black_edge_mm")
+    if (any(grid[key] != frozen_grid[key] for key in dimensions)
+            or not np.allclose([grid[key] for key in metric_keys], [frozen_grid[key] for key in metric_keys])
+            or not np.isclose(grid["mm_per_pixel"], SCALE)):
+        raise ValueError("Check ON/OFF grid and DIC scales")
     pitch = grid["mm_per_pixel"]
     plane = np.array(json.loads((RUN / "pose/plane.json").read_text(encoding="utf-8-sig"))["a_b_c"])
     poses = read_table(RUN / "pose/camera_poses.csv")

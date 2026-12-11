@@ -12,7 +12,7 @@
       0.0,
       0.0
     ],
-    "description": "Right-handed DIC rig CAD frame matching cad_dic_rig/README-print-settings.md",
+    "description": "Right-handed DIC rig CAD frame matching cad_dic_rig/p1s_truss_base_and_bars/generate_p1s_parts.py",
     "axes": {
       "+X": "Right along specimen span (rollers at X = -120, +120 mm; nominal 02-tag-stands at X = -179, +179 mm)",
       "+Y": "Into specimen depth away from camera (front speckled face at Y = 0 mm; baseplate Y in [-29.5, +179.5] mm)",
@@ -21,7 +21,12 @@
     "projection_convention": "X_cam = R_cad_to_cam @ X_cad + tvec_cad; C_cad = -R_cad_to_cam.T @ tvec_cad (OpenCV pinhole + Brown-Conrady distortion)"
   },
   "scale_verification": {
-    "recommended_tag_size_mm": 28.93,
+    "recommended_tag_size_mm": 28.7,
+    "measured_tag_size_mm": 28.7,
+    "measured_scale_factor_relative_to_nominal": 0.9566666666666667,
+    "measured_camera_poses": "camera_poses_cad_28p70mm.csv",
+    "measured_tag_map": "tag_map_cad_28p70mm.csv",
+    "image_estimate_mm": 28.93,
     "nominal_tag_size_mm": 30.0,
     "scale_factor_s": 0.964333,
     "coplanar_46mm_stand_measurements_mm": {
@@ -37,7 +42,7 @@
     "cad_6landmark_rms_px_at_30p00mm": 110.2,
     "cad_6landmark_rms_px_at_28p93mm": 14.1,
     "cad_6landmark_rms_mm_at_28p93mm": 0.67,
-    "note": "Paper AprilTags measured 28.93 +- 0.12 mm coplanar against the bare 46.00 mm 3D-printed 02-tag-stand (~3.6% printer shrink). Confirm with calipers when rig is on hand."
+    "note": "The operator measured a 28.7 mm black border. The historical scale_factor_s, CAD overlays and accuracy budget refer to the image estimate of 28.93 mm against the 46 mm stand. Measurement uncertainty for the physical reading was not recorded."
   },
   "accuracy_budget_28_frames_at_28p9mm": {
     "all_28_frames_fit_rms_px": {

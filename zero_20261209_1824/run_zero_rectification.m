@@ -18,11 +18,13 @@ assert(isequal(cal.intrinsics.ImageSize,[6144 8192]),'Expected native 8192 by 61
 pose = readtable(fullfile(here,'pose','camera_poses.csv'),'TextType','string');
 plane = jsondecode(fileread(fullfile(here,'pose','plane.json')));
 coeff = plane.a_b_c;
-spacing = 0.125;
-[x,y] = meshgrid(40:spacing:335, -12:spacing:63);
+% Preserve the original material points and image grid under the measured tag scale.
+lengthFactor = plane.tag_black_edge_mm / 30;
+spacing = 0.125 * lengthFactor;
+[x,y] = meshgrid((40:0.125:335) * lengthFactor, (-12:0.125:63) * lengthFactor);
 world = [x(:), y(:), coeff(1)*x(:) + coeff(2)*y(:) + coeff(3)];
 grid = struct('mm_per_pixel',spacing,'x_at_col1_mm',x(1),'y_at_row1_mm',y(1), ...
-              'width_px',size(x,2),'height_px',size(x,1));
+              'width_px',size(x,2),'height_px',size(x,1),'tag_black_edge_mm',plane.tag_black_edge_mm);
 fid = fopen(fullfile(outDir,'grid.json'),'w');
 assert(fid >= 0,'Cannot open grid.json.');
 fprintf(fid,'%s\n',jsonencode(grid,'PrettyPrint',true));

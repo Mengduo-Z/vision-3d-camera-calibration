@@ -8,11 +8,13 @@ import cv2 as cv
 import numpy as np
 from scipy.optimize import least_squares
 
+from tag_scale import GRID_PITCH_MM, SCALE_FACTOR, TAG_EDGE_MM
+
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 IDS = [2, 4, 6, 0]
-SQUARE = np.float64([[-15,-15,0],[-15,15,0],[15,15,0],[15,-15,0]])
+NOMINAL_SQUARE = np.float64([[-15,-15,0],[-15,15,0],[15,15,0],[15,-15,0]])
 OBS_GROUPS = [("front","unloaded"),("front","loaded"),("left","loaded"),("right","loaded")]
 
 
@@ -100,7 +102,8 @@ def detect(files):
 
 def fit_bundle(obs, K, dist):
     # Initialize only using the prior map. Each tag other than the fixed
-    # datum is re-estimated as a freely rotated/translated 30-mm square.
+    # datum is fitted in the historical 30-unit frame. The final similarity
+    # conversion preserves all fitted projections and assigns measured millimetres.
     historic=REPO/"water_analysis/reference/tag_map_mm.csv"
     with historic.open() as file:
         rows=list(csv.DictReader(file))
@@ -108,7 +111,7 @@ def fit_bundle(obs, K, dist):
     world=[]
     for i in IDS:
         xyz=np.array([[float(r[a]) for a in ("X","Y","Z")] for r in rows if int(r["id"])==i])
-        U,_,Vt=np.linalg.svd(SQUARE.T@(xyz-xyz.mean(axis=0)))
+        U,_,Vt=np.linalg.svd(NOMINAL_SQUARE.T@(xyz-xyz.mean(axis=0)))
         R=Vt.T@np.diag([1,1,np.linalg.det(Vt.T@U.T)])@U.T
         if i!=2:
             initial_tags.append(np.r_[cv.Rodrigues(R)[0].ravel(),xyz.mean(axis=0)])
@@ -121,7 +124,7 @@ def fit_bundle(obs, K, dist):
         init.append(np.r_[r.ravel(),t.ravel()])
     def unpack(x):
         tags=x[:18].reshape(3,6)
-        xyz=np.concatenate([SQUARE, *[SQUARE@matrix(p).T+p[3:] for p in tags]])
+        xyz=np.concatenate([NOMINAL_SQUARE, *[NOMINAL_SQUARE@matrix(p).T+p[3:] for p in tags]])
         return xyz, x[18:].reshape(-1,6)
     def residual(x):
         xyz,poses=unpack(x)
@@ -130,7 +133,10 @@ def fit_bundle(obs, K, dist):
                          ftol=1e-10,xtol=1e-10,gtol=1e-9)
     if not result.success:
         raise ValueError(result.message)
-    return unpack(result.x)
+    xyz, poses = unpack(result.x)
+    poses = poses.copy()
+    poses[:, 3:] *= SCALE_FACTOR
+    return xyz * SCALE_FACTOR, poses
 
 
 def validation_rows(obs, files, K, dist):
@@ -181,15 +187,21 @@ def compare_intrinsics(obs, files, current, other_json):
 
 def remap(im, xyz, p, K, dist, shape):
     # Evaluate in strips to avoid allocating the large OpenCV Jacobian for the whole grid.
-    uv=np.vstack([project(chunk,p,K,dist) for chunk in np.array_split(xyz,64)]).astype(np.float32).reshape(*shape,2)
+    # Match the original floating-point interpolation coordinates. Rounding
+    # the measured millimetres first can move a source pixel across a lookup bin.
+    raster_points = np.float32(xyz / SCALE_FACTOR)
+    raster_pose = np.r_[p[:3], p[3:] / SCALE_FACTOR]
+    uv=np.vstack([project(chunk,raster_pose,K,dist) for chunk in np.array_split(raster_points,64)]).astype(np.float32).reshape(*shape,2)
     return cv.remap(im,uv,None,cv.INTER_LINEAR)
 
 
-def plane_grid(ax,ay,pixel=0.125):
-    x=np.arange(40,335+pixel/2,pixel)
-    y=np.arange(-12,63+pixel/2,pixel)
+def plane_grid(ax, ay, pixel=GRID_PITCH_MM, intercept=0.0):
+    x = 40 * SCALE_FACTOR + pixel * np.arange(round(295 * SCALE_FACTOR / pixel) + 1)
+    y = -12 * SCALE_FACTOR + pixel * np.arange(round(75 * SCALE_FACTOR / pixel) + 1)
     X,Y=np.meshgrid(x,y)
-    return X,Y,np.float32(np.stack((X,Y,ax*X+ay*Y),axis=-1)).reshape(-1,3)
+    depth = np.float32((ax * X + ay * Y) / SCALE_FACTOR)
+    depth += intercept / SCALE_FACTOR
+    return X, Y, np.stack((X, Y, depth.astype(float) * SCALE_FACTOR), axis=-1).reshape(-1, 3)
 
 
 def estimate_plane(files,poses,K,dist,out):
@@ -209,7 +221,7 @@ def estimate_plane(files,poses,K,dist,out):
     R=matrix(p); C=-R.T@p[3:]; rays=rays@R
     ground=C-rays*(C[2]/rays[:,2])[:,None]
     region=np.zeros(X.shape,np.uint8)
-    cv.fillPoly(region,[np.int32(np.round((ground[:,:2]-[X.min(),Y.min()])/.125))],255)
+    cv.fillPoly(region,[np.int32(np.round((ground[:,:2]-[X.min(),Y.min()])/GRID_PITCH_MM))],255)
     sift=cv.SIFT_create(nfeatures=12000,contrastThreshold=.025)
     keys,desc=sift.detectAndCompute(bitmaps[0],region)
     pairs=[]
@@ -223,7 +235,7 @@ def estimate_plane(files,poses,K,dist,out):
         a,b=a[keep],b[keep]
         uv=[]
         for idx,c in [(inds[0],a),(inds[j],b)]:
-            v=np.column_stack((c*.125 + [X.min(),Y.min()], np.zeros(len(c))))
+            v=np.column_stack((c.astype(float)*GRID_PITCH_MM + [X.min(),Y.min()], np.zeros(len(c))))
             imgpts=project(v,poses[idx],K,dist)
             uv.append(cv.undistortPoints(imgpts[:,None],K,dist).reshape(-1,2).T)
         projections=[np.column_stack((matrix(poses[idx]),poses[idx][3:])) for idx in (inds[0],inds[j])]
@@ -236,7 +248,7 @@ def estimate_plane(files,poses,K,dist,out):
     if len(xyz)<45:
         raise ValueError("Insufficient triangulated points")
     A=np.column_stack((xyz[:,:2],np.ones(len(xyz))))
-    fit=least_squares(lambda c:A@c-xyz[:,2],np.zeros(3),loss="soft_l1",f_scale=.25)
+    fit=least_squares(lambda c:A@c-xyz[:,2],np.zeros(3),loss="soft_l1",f_scale=.25*SCALE_FACTOR)
     errors=A@fit.x-xyz[:,2]
     table(out/"plane_tracks.csv",["second_view","X_mm","Y_mm","Z_mm","plane_predicted_minus_observed_Z_mm"],
           [[*r,e] for r,e in zip(pairs,errors)])
@@ -288,13 +300,13 @@ def main():
           ["calibration", "view", "state", "n_corners", "fit_rms_px", "heldout_group_tag_rms_px"], comparison)
     print("Poses fitted; group yaw / RMS",[(r[-2],r[-1]) for r in poserows[::4]],flush=True)
     coeffs,stats=estimate_plane(files,poses,K,dist,poseout)
-    X,Y,points=plane_grid(*coeffs[:2]);points[:,2]+=coeffs[2]
+    X,Y,points=plane_grid(*coeffs[:2], intercept=coeffs[2])
     save_json(poseout/"plane.json",{"equation":"Z = a X + b Y + c in tag 2 world coordinates (mm)",
               "a_b_c":coeffs.tolist(),**stats})
     print("Surface estimated",coeffs,stats,flush=True)
     # Match the package's rectification convention. Grid coords are projected
     # world X/Y on the fitted face; the tiny tilt-induced metric factor is reported.
-    save_json(rect/"grid.json",{"mm_per_pixel":.125,"x_at_col1_mm":X.min(),"y_at_row1_mm":Y.min(),
+    save_json(rect/"grid.json",{"tag_edge_mm":TAG_EDGE_MM,"mm_per_pixel":GRID_PITCH_MM,"x_at_col1_mm":X.min(),"y_at_row1_mm":Y.min(),
                                 "width_px":X.shape[1],"height_px":X.shape[0],"world_axes":"X right, Y down; orthographic grid projected onto fitted face"})
     manifest=[]
     for k,(f,p) in enumerate(zip(files,poses)):

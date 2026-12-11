@@ -33,10 +33,10 @@ def axial_strain(u, points, good):
     result = np.full(len(points), np.nan)
     layers = np.arange(len(points)) % 3
     for i in np.flatnonzero(good):
-        dx = (points[:, 0] - points[i, 0]) * SCALE
-        use = good & (layers == layers[i]) & (np.abs(dx) <= 10)
-        if use.sum() >= 5 and dx[use].min() < 0 < dx[use].max() and np.ptp(dx[use]) >= 15:
-            result[i] = 100 * np.polyfit(dx[use], u[use], 1)[0]
+        dx_px = points[:, 0] - points[i, 0]
+        use = good & (layers == layers[i]) & (np.abs(dx_px) <= 80)
+        if use.sum() >= 5 and dx_px[use].min() < 0 < dx_px[use].max() and np.ptp(dx_px[use]) >= 120:
+            result[i] = 100 * np.polyfit(dx_px[use] * SCALE, u[use], 1)[0]
     return result
 
 

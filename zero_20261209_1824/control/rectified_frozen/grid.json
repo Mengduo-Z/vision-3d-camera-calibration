@@ -1,7 +1,8 @@
 {
-  "mm_per_pixel": 0.125,
-  "x_at_col1_mm": 40,
-  "y_at_row1_mm": -12,
+  "mm_per_pixel": 0.11958333333333333,
+  "x_at_col1_mm": 38.266666666666666,
+  "y_at_row1_mm": -11.48,
   "width_px": 2361,
-  "height_px": 601
+  "height_px": 601,
+  "tag_black_edge_mm": 28.7
 }

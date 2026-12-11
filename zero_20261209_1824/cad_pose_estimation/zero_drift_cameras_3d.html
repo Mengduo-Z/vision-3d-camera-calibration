@@ -173,14 +173,15 @@
         <button data-set="high" class="sbtn">3 High (G5–G7)</button>
       </div>
       <div class="btn-group" role="group" aria-label="Tag scale">
-        <button data-scale="2893" class="kbtn">Tag 28.93 mm (CAD-verified)</button>
+        <button data-scale="2870" class="kbtn">Tag 28.70 mm (measured)</button>
+        <button data-scale="2893" class="kbtn">Tag 28.93 mm (image estimate)</button>
         <button data-scale="3000" class="kbtn">Tag 30.00 mm (nominal)</button>
       </div>
     </div>
 
     <div id="wrap" class="canvas-wrap">
       <canvas id="c"></canvas>
-      <div id="scaleHud" class="hud-tr">Scale: 28.93 mm (CAD-verified, s = 0.9643)</div>
+      <div id="scaleHud" class="hud-tr">Measured tag 28.70 mm</div>
       <div class="hud-bl">Drag to orbit · Scroll to zoom · Double-click to reset · CAD rig frame (mm) · chevron = camera UP</div>
     </div>
 
@@ -218,7 +219,7 @@
     <div class="footer-note">
       <strong>CAD Frame Convention:</strong> Origin <code>(0, 0, 0)</code> = mid-span (X=0), front speckled specimen face (Y=0), baseplate top surface (Z=0).
       Axes: <span style="color:#F87171">+X right</span>, <span style="color:#4ADE80">+Y into specimen depth</span>, <span style="color:#60A5FA">+Z up</span>.
-      Coplanar comparison against the 46.00 mm bare 3D-printed 02-tag-stand indicates printed black-square side = 28.93 ± 0.12 mm (~3.6% printer shrink), dropping unshifted CAD wireframe error from 110 px to 14 px (0.67 mm).
+      The measured black-border side is 28.70 mm. The earlier image estimate was 28.93 ± 0.12 mm using the 46.00 mm stand. The specimen drawing and mid-span reference use nominal CAD dimensions.
     </div>
   </div>
 
@@ -232,9 +233,9 @@
   const sbtns = Array.from(document.querySelectorAll('.sbtn'));
   const kbtns = Array.from(document.querySelectorAll('.kbtn'));
 
-  const CAMS = [{"g": "G1", "name": "G1 Front", "tier": "level", "col": "#DC2626", "C30": [7.9, -323.7, 64.5], "C2893": [7.6, -312.1, 62.2], "opt": [-0.0199, 0.9998, -0.0046], "r": [0.9998, 0.0198, -0.0082], "u": [0.0081, 0.0048, 1.0], "yaw": -1.1, "pitch": 0.3, "roll": 0.5, "rms": 1.62}, {"g": "G2", "name": "G2 Left", "tier": "level", "col": "#2563EB", "C30": [-71.4, -306.2, 66.1], "C2893": [-68.8, -295.3, 63.8], "opt": [0.1587, 0.9873, -0.0105], "r": [0.9873, -0.1588, -0.0077], "u": [0.0092, 0.0092, 0.9999], "yaw": 9.1, "pitch": 0.6, "roll": 0.4, "rms": 1.67}, {"g": "G3", "name": "G3 Right", "tier": "level", "col": "#7C3AED", "C30": [124.0, -285.3, 63.0], "C2893": [119.6, -275.1, 60.8], "opt": [-0.2781, 0.9605, 0.0022], "r": [0.9605, 0.2782, -0.0082], "u": [0.0084, 0.0002, 1.0], "yaw": -16.1, "pitch": -0.1, "roll": 0.5, "rms": 1.99}, {"g": "G4", "name": "G4 Low", "tier": "low", "col": "#EA580C", "C30": [-4.0, -335.0, 54.3], "C2893": [-3.9, -323.0, 52.4], "opt": [-0.0008, 0.9864, 0.1642], "r": [1.0, 0.0017, -0.0052], "u": [0.0054, -0.1642, 0.9864], "yaw": -0.0, "pitch": -9.5, "roll": 0.3, "rms": 1.74}, {"g": "G5", "name": "G5 High-F", "tier": "high", "col": "#059669", "C30": [-5.5, -314.7, 154.8], "C2893": [-5.3, -303.5, 149.3], "opt": [0.0116, 0.9817, -0.19], "r": [0.9999, -0.0125, -0.0035], "u": [0.0058, 0.19, 0.9818], "yaw": 0.7, "pitch": 11.0, "roll": 0.2, "rms": 2.25}, {"g": "G6", "name": "G6 High-R", "tier": "high", "col": "#DB2777", "C30": [108.9, -287.9, 152.7], "C2893": [105.0, -277.6, 147.2], "opt": [-0.2427, 0.9525, -0.1839], "r": [0.9692, 0.2462, -0.0043], "u": [-0.0412, 0.1793, 0.9829], "yaw": -14.3, "pitch": 10.6, "roll": 0.2, "rms": 2.94}, {"g": "G7", "name": "G7 High-L", "tier": "high", "col": "#0891B2", "C30": [-115.9, -282.9, 156.8], "C2893": [-111.8, -272.8, 151.2], "opt": [0.2663, 0.9439, -0.1955], "r": [0.9622, -0.2723, -0.0039], "u": [0.0569, 0.1871, 0.9807], "yaw": 15.8, "pitch": 11.3, "roll": 0.2, "rms": 2.57}];
-  const TAGS_RELIABLE = [{"id": 2, "c30": [-186.5, -0.2, 86.7], "c2893": [-179.8, -0.2, 83.6], "vert": true}, {"id": 4, "c30": [-187.7, 0.2, 24.2], "c2893": [-181.0, 0.2, 23.4], "vert": true}, {"id": 6, "c30": [187.3, 0.1, 84.9], "c2893": [180.6, 0.1, 81.9], "vert": true}, {"id": 0, "c30": [186.9, -0.1, 22.3], "c2893": [180.3, -0.1, 21.6], "vert": true}, {"id": 3, "c30": [-85.8, -3.1, 0.6], "c2893": [-82.7, -3.0, 0.6], "vert": false}, {"id": 7, "c30": [82.4, -3.4, -0.6], "c2893": [79.5, -3.3, -0.6], "vert": false}];
-  const TAGS_EXCLUDED = [{"id": 1, "c30": [-24.0, -49.8, -11.0], "c2893": [-23.2, -48.1, -11.0]}, {"id": 5, "c30": [21.8, -49.5, -11.0], "c2893": [21.0, -47.8, -11.0]}];
+  const CAMS = [{"g": "G1", "name": "G1 Front", "tier": "level", "col": "#DC2626", "C30": [7.852, -323.668, 64.51], "opt": [-0.0199, 0.9998, -0.0046], "r": [0.9998, 0.0198, -0.0082], "u": [0.0081, 0.0048, 1.0], "yaw": -1.1, "pitch": 0.3, "roll": 0.5, "rms": 1.62}, {"g": "G2", "name": "G2 Left", "tier": "level", "col": "#2563EB", "C30": [-71.396, -306.177, 66.147], "opt": [0.1587, 0.9873, -0.0105], "r": [0.9873, -0.1588, -0.0077], "u": [0.0092, 0.0092, 0.9999], "yaw": 9.1, "pitch": 0.6, "roll": 0.4, "rms": 1.67}, {"g": "G3", "name": "G3 Right", "tier": "level", "col": "#7C3AED", "C30": [124.012, -285.271, 63.002], "opt": [-0.2781, 0.9605, 0.0022], "r": [0.9605, 0.2782, -0.0082], "u": [0.0084, 0.0002, 1.0], "yaw": -16.1, "pitch": -0.1, "roll": 0.5, "rms": 1.99}, {"g": "G4", "name": "G4 Low", "tier": "low", "col": "#EA580C", "C30": [-4.014, -334.974, 54.3], "opt": [-0.0008, 0.9864, 0.1642], "r": [1.0, 0.0017, -0.0052], "u": [0.0054, -0.1642, 0.9864], "yaw": -0.0, "pitch": -9.5, "roll": 0.3, "rms": 1.74}, {"g": "G5", "name": "G5 High-F", "tier": "high", "col": "#059669", "C30": [-5.473, -314.69, 154.839], "opt": [0.0116, 0.9817, -0.19], "r": [0.9999, -0.0125, -0.0035], "u": [0.0058, 0.19, 0.9818], "yaw": 0.7, "pitch": 11.0, "roll": 0.2, "rms": 2.25}, {"g": "G6", "name": "G6 High-R", "tier": "high", "col": "#DB2777", "C30": [108.921, -287.874, 152.657], "opt": [-0.2427, 0.9525, -0.1839], "r": [0.9692, 0.2462, -0.0043], "u": [-0.0412, 0.1793, 0.9829], "yaw": -14.3, "pitch": 10.6, "roll": 0.2, "rms": 2.94}, {"g": "G7", "name": "G7 High-L", "tier": "high", "col": "#0891B2", "C30": [-115.946, -282.937, 156.762], "opt": [0.2663, 0.9439, -0.1955], "r": [0.9622, -0.2723, -0.0039], "u": [0.0569, 0.1871, 0.9807], "yaw": 15.8, "pitch": 11.3, "roll": 0.2, "rms": 2.57}];
+  const TAGS_RELIABLE = [{"id": 2, "c30": [-186.452, -0.233, 86.677], "vert": true}, {"id": 4, "c30": [-187.729, 0.233, 24.249], "vert": true}, {"id": 6, "c30": [187.256, 0.078, 84.922], "vert": true}, {"id": 0, "c30": [186.924, -0.078, 22.347], "vert": true}, {"id": 3, "c30": [-85.808, -3.102, 0.627], "vert": false}, {"id": 7, "c30": [82.418, -3.416, -0.627], "vert": false}];
+  const TAGS_EXCLUDED = [{"id": 1, "c30": [-24.03941, -49.83443, -11.73764]}, {"id": 5, "c30": [21.7767, -49.52644, -13.0121]}];
 
   const VIEWS = {
     iso:    { yaw: -36, pitch: 28, zoom: 1.00 },
@@ -242,7 +243,7 @@
     side:   { yaw:  90, pitch:  4, zoom: 1.08 },
     behind: { yaw:   0, pitch: 18, zoom: 1.05 },
   };
-  let state = { yaw: -36, pitch: 28, zoom: 1.00, view: 'iso', set: 'all', scale: '2893' };
+  let state = { yaw: -36, pitch: 28, zoom: 1.00, view: 'iso', set: 'all', scale: '2870' };
   let anim = null;
 
   const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
@@ -252,14 +253,13 @@
   const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
   const norm = (a) => { const l = Math.hypot(a[0],a[1],a[2])||1; return [a[0]/l,a[1]/l,a[2]/l]; };
 
-  function getCamC(cm) { return state.scale === '2893' ? cm.C2893 : cm.C30; }
-  function getTagC(t)  { return state.scale === '2893' ? t.c2893 : t.c30; }
+  function tagSide() { return Number(state.scale) / 100; }
+  function getCamC(cm) { return mul(cm.C30, tagSide() / 30); }
+  function getTagC(t)  { return mul(t.c30, tagSide() / 30); }
 
   function renderTable() {
-    const isVer = state.scale === '2893';
-    scaleHud.textContent = isVer
-      ? 'Scale: 28.93 mm (CAD-verified, s = 0.9643 · pos ~0.4 mm, rot ~0.06°)'
-      : 'Scale: 30.00 mm (nominal unscaled · +3.7% radial scale vs CAD)';
+    const source = {'2870': 'measured', '2893': 'image estimate', '3000': 'nominal'};
+    scaleHud.textContent = 'Tag ' + tagSide().toFixed(2) + ' mm (' + source[state.scale] + ')';
     tbody.innerHTML = CAMS.map(cm => {
       const C = getCamC(cm);
       const dist = Math.hypot(C[0], C[1], C[2] - 59.0);
@@ -283,7 +283,7 @@
     sbtns.forEach(b => b.classList.toggle('active', b.dataset.set === state.set));
     kbtns.forEach(b => {
       b.classList.remove('active', 'active-green');
-      if (b.dataset.scale === state.scale) b.classList.add(state.scale === '2893' ? 'active-green' : 'active');
+      if (b.dataset.scale === state.scale) b.classList.add(state.scale === '2870' ? 'active-green' : 'active');
     });
   }
 
@@ -356,7 +356,7 @@
       addBox(faces, sx-7.5, sx+7.5, -15, 165, 38.5, 54, [155, 168, 182], 'rgba(51,65,85,0.6)');
     }
     // Two 02 vertical tag stands
-    const standX = state.scale === '2893' ? 180.5 : 187.1;
+    const standX = 187.1 * tagSide() / 30;
     for (const sx of [-standX, standX]) {
       addBox(faces, sx-23, sx+23, 0, 8, 0, 103, [175, 182, 192], 'rgba(30,41,59,0.55)');
       addBox(faces, sx-23, sx+23, 8, 45, 0, 7, [175, 182, 192], 'rgba(30,41,59,0.55)');
@@ -364,7 +364,7 @@
     // Specimen 300 x 150 x 10 mm
     addBox(faces, -150, 150, 0, 150, 54, 64, [232, 237, 244], 'rgba(30,41,59,0.75)');
 
-    const halfTag = state.scale === '2893' ? 14.47 : 15.0;
+    const halfTag = tagSide() / 2;
     for (const t of TAGS_RELIABLE) {
       const [tx, ty, tz] = getTagC(t);
       const pts = t.vert
