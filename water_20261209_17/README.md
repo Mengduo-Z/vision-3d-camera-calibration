@@ -38,7 +38,18 @@
 
 在同一批 16 张实验照的 256 个固定 AprilTag 角点上，分别使用新标定和按分辨率放大两倍的旧标定，各自重新拟合标签位置与相机位姿。轮流留出一个拍摄组，在测试帧中用三张标签估计姿态、用第四张标签评分，汇总 RMS 从 **20.72 px 降到 2.69 px**，降幅 **87.0%**。这项检验直接衡量本轮图像的支架定位投影误差。下挠的绝对毫米精度仍受标签实物尺寸及侧面平面假设影响。[实验照片的配对检验](pose/intrinsics_comparison.csv) · [棋盘照片的新旧标定比较](../calibration_20261209_1710/comparison.md)
 
-## 复算
+## MATLAB 透视补偿与同图复核
+
+在仓库根目录的 MATLAB 命令窗口执行以下两行。MATLAB 从 16 张原始水瓶照片生成校正图，再调用与 Python 基准相同的 DIC 程序。原有位姿、拟合面、内参和测点保持一致。
+
+```matlab
+addpath('water_20261209_17')
+S = run_water_matlab();
+```
+
+三视角的跨中相对下挠与原 OpenCV 版本最大相差 **0.0000712 mm**。这是切换实现的数值差异。单独调用 `run_water_matlab_rectification()` 可仅运行 MATLAB 透视补偿。[详细对比和运行条件](matlab/) · [对比图](matlab/rectification_comparison.png) · [数值表](matlab/comparison.csv)
+
+## 原 Python 流程复算
 
 从仓库根目录依次运行以下命令，依赖 NumPy、SciPy、OpenCV 4.10 与 Matplotlib。
 

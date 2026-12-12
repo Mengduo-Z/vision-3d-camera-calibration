@@ -1,5 +1,16 @@
 # vivo X500 Pro 相机标定与泡沫板变形测量
 
+## 水瓶实验的 MATLAB 透视补偿
+
+在 MATLAB 中将工作目录设为仓库根目录，运行以下两行即可从 16 张 8K 原图生成校正图，并调用与原 OpenCV 基准相同的 Python DIC 程序对比结果。
+
+```matlab
+addpath('water_20261209_17')
+S = run_water_matlab();
+```
+
+如只需在 MATLAB 中做透视补偿，可在添加路径后调用 [`run_water_matlab_rectification()`](water_20261209_17/run_water_matlab_rectification.m)。固定相机位姿、板面模型、标签尺度和 DIC 算法后，两种校正实现的三组跨中相对下挠最大相差 **0.0000712 mm**。该差值只衡量实现间的一致性。[对比报告与依赖](water_20261209_17/matlab/) · [曲线图](water_20261209_17/matlab/rectification_comparison.png) · [逐组对比数据](water_20261209_17/matlab/comparison.csv)
+
 ## DICe 交叉验证与板底中心复测
 
 - [DICe 与自写 DIC 的同图对比](DICe_results_28p7/)覆盖 3 个加载视角和 7 组无载实验，每组有 255 个共同有效位移点。三组中央相对下挠的最大算法差为 **0.0102 mm**。六个移动机位的无载残余位移矢量 RMS 分别为自写 DIC **0.1630 mm**、DICe **0.1631 mm**。两套算法共用同一批校正图，因此仍可能存在共同的几何偏差。

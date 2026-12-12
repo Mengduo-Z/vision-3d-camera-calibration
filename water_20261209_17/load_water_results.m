@@ -1,12 +1,13 @@
-function S = load_water_results()
+function S = load_water_results(dic)
 %LOAD_WATER_RESULTS Load the 17:24 water-bottle DIC results and camera intrinsics.
+% Pass a DIC result directory to inspect a different rectification.
 % S.byView contains the three loaded-versus-front-unloaded comparisons.
 % S.summary also includes the same-state and split-group checks.
 % S.profiles and S.fields hold the column and subset measurements.
 % S.poses holds the per-photo fixture poses. S.intrinsics is a cameraIntrinsics.
 
 here = fileparts(mfilename('fullpath'));
-dic = fullfile(here, 'dic');
+if nargin < 1, dic = fullfile(here, 'dic'); end
 opts = {'TextType', 'string', 'VariableNamingRule', 'preserve'};
 S.summary = readtable(fullfile(dic, 'summary.csv'), opts{:});
 S.byView = S.summary(endsWith(S.summary.comparison, "_loaded_minus_front_unloaded"), :);

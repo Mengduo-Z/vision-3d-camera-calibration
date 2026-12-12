@@ -21,8 +21,8 @@ RADIUS = 26
 SEARCH = 76
 
 
-def write_rows(filename, rows):
-    with (HERE / filename).open("w", newline="", encoding="utf-8") as file:
+def write_rows(filename, rows, out_dir=HERE):
+    with (out_dir / filename).open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
@@ -139,19 +139,22 @@ def compare(name, a, b, refpoints, material, frac, fields, profiles, summaries):
     return refpoints+np.rint(filled).astype(int)
 
 
-def main():
+def main(rectified=RECT, out_dir=HERE):
+    """Run the unchanged DIC estimator on a separate rectification if supplied."""
+    rectified, out_dir = Path(rectified), Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     cv.setNumThreads(3)
-    grid = json.loads((RECT/"grid.json").read_text(encoding="utf-8-sig"))
+    grid = json.loads((rectified/"grid.json").read_text(encoding="utf-8-sig"))
     if not np.isclose(grid["mm_per_pixel"], SCALE):
         raise ValueError("Grid pitch is inconsistent with the measured tag scale and fixed subset coordinates")
-    with (RECT/"manifest.csv").open(newline="",encoding="utf-8-sig") as src:
+    with (rectified/"manifest.csv").open(newline="",encoding="utf-8-sig") as src:
         rows = list(csv.DictReader(src))
     groups = {}
     for key in ["front_unloaded","front_loaded","left_loaded","right_loaded"]:
         files = sorted((r for r in rows if r["view"]+"_"+r["state"]==key),key=lambda r:r["filename"])
         if len(files)!=4:
             raise ValueError(f"Expected four photos in {key}, found {len(files)}")
-        images = [cv.imread(str(RECT/r["image"]),cv.IMREAD_GRAYSCALE) for r in files]
+        images = [cv.imread(str(rectified/r["image"]),cv.IMREAD_GRAYSCALE) for r in files]
         if any(im is None for im in images):
             raise FileNotFoundError(f"Missing rectified image in {key}")
         groups[key] = [np.rint(np.mean(batch,axis=0)).astype(np.uint8)
@@ -172,7 +175,7 @@ def main():
            title="Subset centres on the unloaded face")
     ax.set_axis_off()
     ax.legend(loc="lower center",ncols=3,framealpha=.88,fontsize=8)
-    fig.savefig(HERE/"unloaded_face_roi.png",dpi=150)
+    fig.savefig(out_dir/"unloaded_face_roi.png",dpi=150)
     plt.close(fig)
     def run(name,a,b,pts):
         return compare(name,a,b,pts,material,frac,fields,profiles,summary)
@@ -192,8 +195,8 @@ def main():
         values = optical_flow_check(ref[0],group[0],quad)
         flow.append(dict(zip(["view","detected","valid","n_left","n_mid","n_right","patch_corr","roundtrip_px",
                               "v_left_mm","v_mid_mm","v_right_mm","center_bend_mm"],[view,*values])))
-    write_rows("fields.csv",fields); write_rows("profiles.csv",profiles)
-    write_rows("summary.csv",summary); write_rows("optical_flow.csv",flow)
+    write_rows("fields.csv",fields,out_dir); write_rows("profiles.csv",profiles,out_dir)
+    write_rows("summary.csv",summary,out_dir); write_rows("optical_flow.csv",flow,out_dir)
     fig,ax=plt.subplots(figsize=(8,4.2),layout="constrained")
     for view,label,color in [("front","Front, same view","#126782"),("left","Left, front reference","#bd6e17"),
                              ("right","Right, front reference","#645aa6")]:
@@ -208,7 +211,7 @@ def main():
            title="Board deflection under the bottle load")
     ax.spines[["top","right"]].set_visible(False)
     ax.grid(axis="y",alpha=.18); ax.legend(frameon=False)
-    fig.savefig(HERE/"bending_profiles.png",dpi=170)
+    fig.savefig(out_dir/"bending_profiles.png",dpi=170)
     plt.close(fig)
     for row in summary:
         print(row["comparison"],row["accepted"],round(row["center_bend_mm"],4))
