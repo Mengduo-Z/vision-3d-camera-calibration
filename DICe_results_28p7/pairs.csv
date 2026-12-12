@@ -1,0 +1,11 @@
+case,reference,target,subset_file,pitch_mm_px
+water_front,water_front_unloaded.png,water_front_loaded.png,points/water.txt,0.11958333333333333
+water_left,water_front_unloaded.png,water_left_loaded.png,points/water.txt,0.11958333333333333
+water_right,water_front_unloaded.png,water_right_loaded.png,points/water.txt,0.11958333333333333
+zero_g1,zero_first_two.png,zero_last_two.png,points/zero.txt,0.11958333333333333
+zero_g2,zero_g1.png,zero_g2.png,points/zero.txt,0.11958333333333333
+zero_g3,zero_g1.png,zero_g3.png,points/zero.txt,0.11958333333333333
+zero_g4,zero_g1.png,zero_g4.png,points/zero.txt,0.11958333333333333
+zero_g5,zero_g1.png,zero_g5.png,points/zero.txt,0.11958333333333333
+zero_g6,zero_g1.png,zero_g6.png,points/zero.txt,0.11958333333333333
+zero_g7,zero_g1.png,zero_g7.png,points/zero.txt,0.11958333333333333

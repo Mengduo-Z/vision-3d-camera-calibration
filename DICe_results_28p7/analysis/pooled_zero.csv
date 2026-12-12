@@ -1,0 +1,2 @@
+﻿groups,n_points,n_exx,custom_vector_rms_mm,dice_vector_rms_mm,vector_difference_rms_mm,custom_exx_rms_pct,dice_exx_rms_pct,exx_difference_rms_pp
+G2-G7,1530,1458,0.16302015999244968,0.1630867176858753,0.008053397660233146,0.5555521171481823,0.5555587492094809,0.04638111099543124

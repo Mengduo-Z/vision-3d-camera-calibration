@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ParameterList>
+  <Parameter name="image_folder" type="string" value="./images/" />
+  <Parameter name="output_folder" type="string" value="./results/water_left/" />
+  <Parameter name="reference_image" type="string" value="water_front_unloaded.png" />
+  <Parameter name="subset_size" type="int" value="53" />
+  <Parameter name="subset_file" type="string" value="points/water.txt" />
+  <Parameter name="correlation_parameters_file" type="string" value="params.xml" />
+  <ParameterList name="deformed_images">
+    <Parameter name="water_left_loaded.png" type="bool" value="true" />
+  </ParameterList>
+</ParameterList>

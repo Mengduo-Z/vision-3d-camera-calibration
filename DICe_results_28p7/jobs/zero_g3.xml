@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ParameterList>
+  <Parameter name="image_folder" type="string" value="./images/" />
+  <Parameter name="output_folder" type="string" value="./results/zero_g3/" />
+  <Parameter name="reference_image" type="string" value="zero_g1.png" />
+  <Parameter name="subset_size" type="int" value="53" />
+  <Parameter name="subset_file" type="string" value="points/zero.txt" />
+  <Parameter name="correlation_parameters_file" type="string" value="params.xml" />
+  <ParameterList name="deformed_images">
+    <Parameter name="zero_g3.png" type="bool" value="true" />
+  </ParameterList>
+</ParameterList>

@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ParameterList>
+  <Parameter name="enable_translation" type="bool" value="true" />
+  <Parameter name="enable_rotation" type="bool" value="true" />
+  <Parameter name="enable_normal_strain" type="bool" value="true" />
+  <Parameter name="enable_shear_strain" type="bool" value="true" />
+  <Parameter name="initialization_method" type="string" value="USE_FEATURE_MATCHING" />
+  <ParameterList name="output_spec">
+    <Parameter name="COORDINATE_X" type="bool" value="true" />
+    <Parameter name="COORDINATE_Y" type="bool" value="true" />
+    <Parameter name="DISPLACEMENT_X" type="bool" value="true" />
+    <Parameter name="DISPLACEMENT_Y" type="bool" value="true" />
+    <Parameter name="SIGMA" type="bool" value="true" />
+    <Parameter name="GAMMA" type="bool" value="true" />
+    <Parameter name="STATUS_FLAG" type="bool" value="true" />
+  </ParameterList>
+</ParameterList>

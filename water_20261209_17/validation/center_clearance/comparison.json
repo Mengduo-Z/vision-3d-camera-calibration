@@ -1,0 +1,31 @@
+{
+  "tag_edge_mm": 28.7,
+  "position_percent": 50.0,
+  "image_mm": {
+    "unloaded": 55.164627442288875,
+    "loaded": 50.081717695601526
+  },
+  "image_minus_manual_mm": {
+    "unloaded": 0.0346274422888726,
+    "loaded": -0.0682823043984726
+  },
+  "manual_decrease_mm": 4.98,
+  "image_decrease_mm": 5.082909746687349,
+  "image_minus_manual_decrease_mm": 0.1029097466873452,
+  "difference_relative_to_manual_pct": 2.0664607768543197,
+  "alternate_base_plane_decrease_mm": 5.082752688431465,
+  "same_position_decrease_range_mm": {
+    "within_1_mm": [
+      5.0703831706765286,
+      5.087583438788968
+    ],
+    "within_2_mm": [
+      5.0589144593589666,
+      5.087583438788968
+    ],
+    "within_5_mm": [
+      4.9884035902700745,
+      5.087583438788968
+    ]
+  }
+}
